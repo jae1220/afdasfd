@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지구 지킴이 - 실시간 걸음 측정 & 비밀 정원</title>
+    <!-- Tailwind CSS for modern responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font for premium look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0c0202; /* Sickly dark crimson undertone instead of pure black */
+            color: #fff;
+            transition: background 1.5s ease;
+            overflow-x: hidden;
+        }
+        /* Glassmorphism subtle glow layers */
+        .magma-glow {
+            box-shadow: 0 0 45px rgba(239, 68, 68, 0.25), inset 0 0 20px rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .pure-glow {
+            box-shadow: 0 0 45px rgba(6, 182, 212, 0.35), inset 0 0 20px rgba(6, 182, 212, 0.1);
+            border-color: rgba(6, 182, 212, 0.25);
+        }
+        /* Seamless 3D globe scrolling effect for realistic Earth rotation */
+        @keyframes spinGlobe {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-240px, 0, 0); }
+        }
+        .spinning-continents {
+            animation: spinGlobe 35s linear infinite;
+        }
+        .paused-spin {
+            animation-play-state: paused;
+        }
+        /* Pulsing hint for Earth interaction */
+        @keyframes subtlePulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.3)); }
+            50% { transform: scale(1.03); filter: drop-shadow(0 0 25px rgba(6, 182, 212, 0.5)); }
+        }
+        .interactive-earth {
+            animation: subtlePulse 4s infinite ease-in-out;
+            cursor: pointer;
+        }
+        /* Angry chaotic cloud vibration animation */
+        @keyframes angryStorm {
+            0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); filter: hue-rotate(0deg) drop-shadow(0 0 15px rgba(239, 68, 68, 0.5)); }
+            20% { transform: translate(-4px, 3px) scale(1.04) rotate(-1.5deg); }
+            40% { transform: translate(3px, -4px) scale(0.97) rotate(1.5deg); }
+            60% { transform: translate(-3px, -3px) scale(1.03) rotate(-0.8deg); }
+            80% { transform: translate(4px, 2px) scale(0.98) rotate(0.8deg); }
+        }
+        .angry-storm-cloud {
+            animation: angryStorm 1.2s infinite ease-in-out;
+            transform-origin: center;
+        }
+        /* Gentle, peaceful drifting clouds */
+        @keyframes peacefulDrift {
+            0%, 100% { transform: translate(0, 0) scale(1); filter: drop-shadow(0 0 10px rgba(255,255,255,0.3)); }
+            50% { transform: translate(6px, -4px) scale(1.03); filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.5)); }
+        }
+        .peaceful-cloud {
+            animation: peacefulDrift 8s infinite ease-in-out;
+            transform-origin: center;
+        }
+        /* Pulsating lava cracks */
+        @keyframes lavaPulse {
+            0%, 100% { stroke: #ef4444; filter: drop-shadow(0 0 3px #ef4444); }
+            50% { stroke: #f97316; filter: drop-shadow(0 0 10px #fec010); }
+        }
+        .lava-crack {
+            animation: lavaPulse 1.8s infinite ease-in-out;
+            transition: opacity 1s ease, stroke-width 1s ease;
+        }
+        /* Grass field grid styling for Garden */
+        .ranch-grid {
+            background-image: radial-gradient(#15803d 10%, transparent 11%),
+                              radial-gradient(#166534 10%, transparent 11%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+        /* Floating Pollution/Toxic Dust Particles animation */
+        @keyframes driftPollution {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: var(--max-op, 0.4); }
+            90% { opacity: var(--max-op, 0.4); }
+            100% { transform: translateY(-100vh) translateX(50px) rotate(360deg); opacity: 0; }
+        }
+        .pollution-particle {
+            animation: driftPollution var(--duration, 15s) linear infinite;
+        }
+        /* Button Pulsing Highlight */
+        @keyframes pulseHeavy {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), 0 10px 25px rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0), 0 10px 35px rgba(239, 68, 68, 0.6); transform: scale(1.02); }
+        }
+        .pulse-button-active {
+            animation: pulseHeavy 2s infinite ease-in-out;
+        }
+        
+        /* Custom scrollbar for shop / list elements */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 relative pb-20">
+
+    <!-- Ambient Space Background & Toxic Haze Layers -->
+    <div id="stars-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+    <div id="pollution-container" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+    
+    <!-- Reddish/Sickly Ash Glow Overlay -->
+    <div id="ambient-glow" class="absolute inset-0 pointer-events-none transition-all duration-[1500ms] z-0 opacity-50"
+         style="background: radial-gradient(circle at 50% 50%, rgba(220, 38, 38, 0.35) 0%, rgba(30, 10, 10, 0.9) 70%, rgba(12, 2, 2, 1) 100%);"></div>
+
+    <!-- Custom toast notification container (Avoid alert completely) -->
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm pointer-events-none px-4"></div>
+
+    <!-- Main Dashboard Container -->
+    <main class="w-full max-w-md bg-slate-950/95 backdrop-blur-2xl border border-slate-800 rounded-3xl p-6 shadow-2xl relative z-10 transition-all duration-1000 magma-glow" id="main-card">
+        
+        <!-- ================= [VIEW 1: EARTH STEP TRACKER] ================= -->
+        <div id="earth-view" class="transition-all duration-500 opacity-100 block">
+            <!-- App Header -->
+            <header class="text-center mb-5">
+                <h1 class="text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 transition-all duration-1000" id="app-title">
+                    원시 마그마 지구
+                </h1>
+                <p class="text-xs text-red-400 font-black mt-2 uppercase tracking-wider" id="status-subtitle">
+                    마그마 바다를 식히기 위해 걸어주세요! (목표: 10,000걸음)
+                </p>
+            </header>
+
+            <!-- Earth Viewport (Clickable Globe to visit Garden) -->
+            <div class="relative w-64 h-64 mx-auto mb-6 flex items-center justify-center group">
+                <!-- Outer Hover Link Ring -->
+                <div class="absolute -inset-2 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 opacity-0 group-hover:opacity-30 blur-lg transition-all duration-500"></div>
+                
+                <!-- Atmosphere dynamic glow ring -->
+                <div id="atmosphere-ring" class="absolute inset-2 rounded-full border border-red-500/30 animate-ping pointer-events-none transition-all duration-1000"></div>
+                
+                <!-- SVG Earth Sphere -->
+                <svg viewBox="0 0 200 200" class="w-56 h-56 transition-all duration-500 transform hover:scale-105 interactive-earth" id="earth-svg" title="지구를 클릭하여 비밀 정원 가기">
+                    <defs>
+                        <!-- Hot magma atmosphere halo -->
+                        <radialGradient id="magmaGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="68%" stop-color="#ef4444" stop-opacity="0.45" />
+                            <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+                        </radialGradient>
+                        <!-- Clean paradise atmosphere halo -->
+                        <radialGradient id="cleanGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="68%" stop-color="#06b6d4" stop-opacity="0.55" />
+                            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+                        </radialGradient>
+                        
+                        <!-- Liquid Lava Oceans -->
+                        <radialGradient id="magmaBase" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#fef08a" /> <!-- Molten Core -->
+                            <stop offset="45%" stop-color="#ea580c" /> <!-- Flowing Lava -->
+                            <stop offset="100%" stop-color="#7c2d12" /> <!-- Cool Volcanic Crust -->
+                        </radialGradient>
+                        <!-- Clean Blue Sea Oceans -->
+                        <radialGradient id="cleanBase" cx="40%" cy="40%" r="60%">
+                            <stop offset="0%" stop-color="#38bdf8" /> <!-- Shallow Turquoise -->
+                            <stop offset="65%" stop-color="#2563eb" /> <!-- Global Sea -->
+                            <stop offset="100%" stop-color="#1e3a8a" /> <!-- Ocean Trench -->
+                        </radialGradient>
+                        
+                        <!-- Sphere Clipping mask -->
+                        <clipPath id="earth-clip">
+                            <circle cx="100" cy="100" r="80" />
+                        </clipPath>
+                    </defs>
+
+                    <!-- Glowing Atmospheres -->
+                    <circle cx="100" cy="100" r="95" id="glow-magma" fill="url(#magmaGlow)" class="transition-opacity duration-1000" />
+                    <circle cx="100" cy="100" r="95" id="glow-clean" fill="url(#cleanGlow)" class="transition-opacity duration-1000" opacity="0" />
+
+                    <!-- Earth Sphere Background Oceans -->
+                    <circle cx="100" cy="100" r="80" id="base-magma" fill="url(#magmaBase)" class="transition-opacity duration-1000" />
+                    <circle cx="100" cy="100" r="80" id="base-clean" fill="url(#cleanBase)" class="transition-opacity duration-1000" opacity="0" />
+
+                    <!-- Rotating Continent Group (Seam-free horizontal parallax scroll) -->
+                    <g clip-path="url(#earth-clip)">
+                        <g class="spinning-continents flex" id="continent-scroller" style="display: inline-flex; width: 480px;">
+                            
+                            <!-- FIRST REPLICATED WORLD MAP (Real-world continent outlines) -->
+                            <g class="world-map">
+                                <!-- Asia & Europe & Africa -->
+                                <path d="M 105,45 C 110,35 125,32 145,35 C 155,30 165,33 175,40 C 180,48 175,60 168,62 C 162,65 158,58 152,65 C 148,72 154,80 148,88 C 142,94 135,88 132,95 C 128,105 133,115 130,125 C 125,135 115,138 112,125 C 108,115 115,100 110,95 C 105,90 98,92 92,85 C 88,78 95,68 92,60 C 90,52 98,48 105,45 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- North America -->
+                                <path d="M 25,42 C 30,35 45,33 55,38 C 65,30 78,35 72,48 C 68,55 58,52 55,60 C 52,68 58,72 52,80 C 48,85 40,82 35,75 C 30,68 22,60 25,42 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- South America -->
+                                <path d="M 52,80 C 58,80 64,88 62,98 C 58,108 50,118 45,130 C 40,122 38,112 40,98 C 42,88 48,82 52,80 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- Australia -->
+                                <path d="M 148,115 C 158,115 165,122 160,130 C 152,135 142,132 140,122 C 138,118 142,115 148,115 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                            </g>
+
+                            <!-- SECOND REPLICATED WORLD MAP (Seamless Offset) -->
+                            <g class="world-map" transform="translate(240, 0)">
+                                <!-- Asia & Europe & Africa -->
+                                <path d="M 105,45 C 110,35 125,32 145,35 C 155,30 165,33 175,40 C 180,48 175,60 168,62 C 162,65 158,58 152,65 C 148,72 154,80 148,88 C 142,94 135,88 132,95 C 128,105 133,115 130,125 C 125,135 115,138 112,125 C 108,115 115,100 110,95 C 105,90 98,92 92,85 C 88,78 95,68 92,60 C 90,52 98,48 105,45 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- North America -->
+                                <path d="M 25,42 C 30,35 45,33 55,38 C 65,30 78,35 72,48 C 68,55 58,52 55,60 C 52,68 58,72 52,80 C 48,85 40,82 35,75 C 30,68 22,60 25,42 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- South America -->
+                                <path d="M 52,80 C 58,80 64,88 62,98 C 58,108 50,118 45,130 C 40,122 38,112 40,98 C 42,88 48,82 52,80 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                                <!-- Australia -->
+                                <path d="M 148,115 C 158,115 165,122 160,130 C 152,135 142,132 140,122 C 138,118 142,115 148,115 Z" fill="#2d221e" class="continent-path transition-all duration-1000" />
+                            </g>
+
+                            <!-- Forest Group pinned dynamically inside the scrolling layout -->
+                            <g id="forest-group-1" class="transition-all duration-1000 opacity-0" style="transform: scale(0.7); transform-origin: 100px 100px;">
+                                <polygon points="120,50 115,60 125,60" fill="#22c55e" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="135,45 130,55 140,55" fill="#16a34a" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="150,55 145,65 155,65" fill="#4ade80" stroke="#166534" stroke-width="0.5" />
+                                <polygon points="115,110 110,120 120,120" fill="#22c55e" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="45,45 40,55 50,55" fill="#15803d" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="62,48 57,58 67,58" fill="#4ade80" stroke="#166534" stroke-width="0.5" />
+                                <polygon points="54,95 49,105 59,105" fill="#16a34a" stroke="#14532d" stroke-width="0.5" />
+                            </g>
+
+                            <g id="forest-group-2" class="transition-all duration-1000 opacity-0" style="transform: scale(0.7); transform-origin: 100px 100px;" transform="translate(240, 0)">
+                                <polygon points="120,50 115,60 125,60" fill="#22c55e" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="135,45 130,55 140,55" fill="#16a34a" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="150,55 145,65 155,65" fill="#4ade80" stroke="#166534" stroke-width="0.5" />
+                                <polygon points="115,110 110,120 120,120" fill="#22c55e" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="45,45 40,55 50,55" fill="#15803d" stroke="#14532d" stroke-width="0.5" />
+                                <polygon points="62,48 57,58 67,58" fill="#4ade80" stroke="#166534" stroke-width="0.5" />
+                                <polygon points="54,95 49,105 59,105" fill="#16a34a" stroke="#14532d" stroke-width="0.5" />
+                            </g>
+                        </g>
+
+                        <!-- Cracks of Magma across Landmasses -->
+                        <g id="magma-cracks" class="transition-opacity duration-1000" opacity="1">
+                            <path d="M 98 60 L 105 65 L 115 55 L 125 70" stroke-width="2.5" fill="none" stroke-linecap="round" class="lava-crack" />
+                            <path d="M 45 48 L 52 58 L 62 52" stroke-width="2" fill="none" stroke-linecap="round" class="lava-crack" />
+                            <path d="M 50 100 L 58 112 L 54 122" stroke-width="2" fill="none" stroke-linecap="round" class="lava-crack" />
+                        </g>
+
+                        <!-- Angry, toxic ash clouds (0% - 50%) -->
+                        <g id="ash-clouds" class="transition-opacity duration-1000 angry-storm-cloud" opacity="0.8">
+                            <path d="M 20 50 Q 35 25 55 45 T 100 35 T 140 40 T 180 35" stroke="#374151" stroke-width="12" fill="none" opacity="0.6" stroke-linecap="round" />
+                            <path d="M 10 70 Q 40 50 80 75 T 150 60 T 190 75" stroke="#1f2937" stroke-width="10" fill="none" opacity="0.5" stroke-linecap="round" />
+                            <path d="M 30 110 Q 70 90 110 115 T 170 105" stroke="#4b5563" stroke-width="14" fill="none" opacity="0.55" stroke-linecap="round" />
+                        </g>
+
+                        <!-- Pure, clean, peaceful clouds (50% - 100%) -->
+                        <g id="pure-clouds" class="transition-opacity duration-1000 peaceful-cloud" opacity="0">
+                            <path d="M 25 45 Q 55 25 85 45 T 145 35 T 175 45" stroke="#ffffff" stroke-width="7" fill="none" opacity="0.85" stroke-linecap="round" />
+                            <path d="M 35 115 Q 75 95 115 115 T 165 105" stroke="#f0f9ff" stroke-width="6.5" fill="none" opacity="0.8" stroke-linecap="round" />
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- Holographic Click to Garden Badge Indicator -->
+                <div class="absolute bottom-1 bg-slate-900/95 border border-slate-800 px-3 py-1.5 rounded-full text-xs font-bold tracking-wider shadow-lg flex items-center gap-1.5 transition-all duration-1000 hover:scale-105 active:scale-[0.96] cursor-pointer" id="rate-badge">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" id="rate-indicator"></span>
+                    <span class="text-white">정화율 <span id="purify-rate" class="text-red-400 font-black">0.0%</span></span>
+                    <span class="text-[10px] text-emerald-400 font-extrabold animate-bounce ml-1">비밀정원 ➔</span>
+                </div>
+            </div>
+
+            <!-- Step & Money Statistics Display (Optimized Readability) -->
+            <div class="text-center mb-5 bg-slate-950/85 border border-slate-800/80 rounded-2xl p-4 shadow-inner">
+                <div id="step-display" class="text-6xl font-extrabold tracking-tight text-white transition-all duration-300 drop-shadow-[0_2px_10px_rgba(255,255,255,0.15)]">0</div>
+                <div id="buff-indicator" class="hidden mt-1 px-3 py-1 bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 text-slate-950 font-black text-[11px] rounded-full inline-block animate-bounce">
+                    👟 2배 부스터 가동 중! (30:00)
+                </div>
+                <div class="text-xs text-slate-300 uppercase tracking-widest mt-1.5 font-bold">누적 걸음 수</div>
+                
+                <!-- Financial Stats -->
+                <div class="mt-4 pt-3 border-t border-slate-800/60 grid grid-cols-2 gap-2 text-center">
+                    <div class="border-r border-slate-800/60 flex flex-col justify-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <span class="text-lg">🪙</span>
+                            <span id="money-display-earth" class="text-yellow-400 font-black text-lg">0개</span>
+                        </div>
+                        <span class="text-slate-400 text-[10px] block mt-0.5">보유 에코 코인</span>
+                    </div>
+                    <div class="flex flex-col justify-center">
+                        <span class="text-xs text-indigo-400 font-bold block">200걸음 = 1코인</span>
+                        <span id="rate-to-next-coin" class="text-[10px] text-slate-500 block font-semibold mt-0.5">다음 코인까지: 200걸음</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Environmental Metrics Grid (Distance and Carbon) -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl text-center backdrop-blur-md">
+                    <div id="km-display" class="text-3xl font-black text-slate-100">0.00</div>
+                    <div class="text-xs text-slate-300 mt-1 font-semibold">이동 거리 (km)</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl text-center backdrop-blur-md">
+                    <div id="carbon-display" class="text-3xl font-black text-red-400 transition-all duration-1000">
+                        <span id="carbon-val">0.000</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mt-1 font-semibold">누적 탄소 감축 (kg) <span class="text-[9px] text-emerald-400 block font-bold">(초기화 제외 영구 저장)</span></div>
+                </div>
+            </div>
+
+            <!-- Interactive Controls (Enlarged High-Contrast Start Button) -->
+            <div class="flex flex-col gap-3">
+                <!-- Sensor Activation Button - Massive, Pulsing, and Highly Recognizable -->
+                <button id="start-btn" class="w-full bg-gradient-to-r from-red-600 via-orange-600 to-red-600 hover:from-red-500 hover:to-orange-500 text-white py-5 px-4 rounded-2xl text-xl font-black tracking-wider transition-all duration-300 shadow-xl shadow-red-950/50 active:scale-[0.98] border border-red-500/50 pulse-button-active">
+                    🐾 측정 시작하기 (실제 걷기)
+                </button>
+
+                <!-- Playback Panel (Visible after starting) -->
+                <div id="control-panel" class="hidden flex flex-col gap-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="stop-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-100 py-4 rounded-2xl text-base font-extrabold tracking-wide transition-all duration-300 active:scale-[0.98] border border-slate-700">
+                            멈춤
+                        </button>
+                        <button id="reset-btn" class="bg-red-950/50 border border-red-900/60 hover:bg-red-900/40 text-red-400 py-4 rounded-2xl text-base font-extrabold tracking-wide transition-all duration-300 active:scale-[0.98]">
+                            걸음 초기화
+                        </button>
+                    </div>
+
+                    <!-- Super Rich Simulation Panel for Seamless Testing (PC / Sandbox Compatible) -->
+                    <div class="mt-2 bg-slate-900/90 border border-indigo-950/60 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold text-indigo-400">⚡ 스마트 시뮬레이션 키트</span>
+                            <span class="text-[9px] bg-indigo-950 text-indigo-300 border border-indigo-800/50 px-2 py-0.5 rounded-full font-black">TESTING MODE</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mb-3">센서 연결이 어려운 환경을 위해 가상의 환경에서 빠르게 걸음을 생성하여 지구를 정화시켜 볼 수 있는 하이테크 모듈입니다.</p>
+                        
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            <button id="sim-one-step-btn" class="bg-slate-950 border border-slate-800 hover:border-indigo-500 py-3 rounded-xl text-xs font-bold text-slate-200 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                                <span>🏃‍♂️ 수동 발걸음</span>
+                                <span class="bg-indigo-950 text-indigo-300 px-1.5 py-0.5 rounded-md text-[9px] font-black">+30걸음</span>
+                            </button>
+                            <button id="sim-fast-walk-btn" class="bg-slate-950 border border-slate-800 hover:border-emerald-500 py-3 rounded-xl text-xs font-bold text-slate-200 transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                                <span id="auto-sim-indicator">▶ 자동 걸음 시작</span>
+                            </button>
+                        </div>
+                        
+                        <!-- Auto simulation speed controller -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-[10px] text-slate-400 font-bold">
+                                <span>시뮬레이션 전송 속도</span>
+                                <span id="sim-speed-val" class="text-indigo-400 font-extrabold">2.5배속 (+100걸음/초)</span>
+                            </div>
+                            <input type="range" id="sim-speed-slider" min="1" max="10" value="3" class="w-full accent-indigo-500 cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= [VIEW 2: SECRET ECO GARDEN (비밀 정원)] ================= -->
+        <div id="ranch-view" class="hidden transition-all duration-500 opacity-0">
+            <!-- Garden Header -->
+            <header class="flex items-center justify-between mb-4 pb-2 border-b border-emerald-950">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🌲</span>
+                    <div>
+                        <h2 class="text-lg font-black text-emerald-400 tracking-tight leading-none">에코 비밀 정원</h2>
+                        <span class="text-[9px] text-slate-400">다섯 종류의 나무들을 돌보는 공간</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Pasture Grass Field Screen -->
+            <div id="pasture-field" class="w-full h-64 rounded-2xl border border-emerald-800/40 bg-gradient-to-b from-emerald-950 to-green-900 relative overflow-hidden ranch-grid mb-4">
+                <div class="absolute top-2 left-4 text-xs opacity-40">🌸</div>
+                <div class="absolute bottom-6 right-8 text-xs opacity-30">🍁</div>
+                <div class="absolute top-16 right-4 text-xs opacity-40">🍂</div>
+                <div class="absolute bottom-2 left-6 text-xs opacity-50">🌳</div>
+                <div class="absolute bottom-0 w-full flex justify-between px-3 text-emerald-900/70 select-none text-[10px] z-10 pointer-events-none">
+                    <span>🚧 GARDEN BOUNDARY 🚧</span>
+                </div>
+
+                <!-- Trees Containers layered correctly -->
+                <div id="trees-container" class="absolute inset-0 z-20"></div>
+                
+                <!-- Helper overlay info for empty garden -->
+                <div id="empty-garden-hint" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-emerald-950/30 backdrop-blur-[1px] pointer-events-none transition-opacity duration-500">
+                    <span class="text-3xl animate-bounce">🏺</span>
+                    <p class="text-xs font-bold text-emerald-300 mt-2">정원이 비어 있습니다.</p>
+                    <p class="text-[9px] text-slate-400 mt-1">에코상점에서 나무 씨앗을 구매해 심어보세요!</p>
+                </div>
+            </div>
+
+            <!-- Active Selected Tree Dashboard / Care Station Drawer -->
+            <div id="tree-care-card" class="hidden mb-4 bg-slate-900 border border-emerald-800/50 p-3 rounded-2xl transition-all duration-300">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <span id="care-tree-badge" class="text-[9px] bg-emerald-900 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded-full font-extrabold uppercase">소나무</span>
+                        <h4 id="care-tree-name" class="text-sm font-black text-white mt-1">내 소나무 #1</h4>
+                    </div>
+                    <button onclick="closeTreeCare()" class="text-slate-500 hover:text-slate-300 text-xs">✕ 닫기</button>
+                </div>
+
+                <!-- Growth progress and water stats -->
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div class="bg-slate-950/60 p-2 rounded-xl border border-slate-800/50 text-center">
+                        <span class="text-[9px] text-slate-400 block mb-0.5">성장 진행도</span>
+                        <div class="text-xs font-black text-emerald-400" id="care-tree-growth-txt">0%</div>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
+                            <div id="care-tree-growth-bar" class="bg-gradient-to-r from-green-500 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/60 p-2 rounded-xl border border-slate-800/50 text-center">
+                        <span class="text-[9px] text-slate-400 block mb-0.5">수분 함유량</span>
+                        <div class="text-xs font-black text-blue-400" id="care-tree-water-txt">100%</div>
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
+                            <div id="care-tree-water-bar" class="bg-gradient-to-r from-blue-500 to-cyan-400 h-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tree Actions (Watering, Fertilizing, Uprooting) -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="care-water-btn" class="bg-blue-950 border border-blue-800 hover:bg-blue-900 text-blue-200 text-[11px] font-bold py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center justify-center gap-0.5">
+                        <span>💧 물주기</span>
+                        <span class="text-[8px] opacity-75">물뿌리개 1 소모</span>
+                    </button>
+                    <button id="care-fertilize-btn" class="bg-amber-950 border border-amber-800 hover:bg-amber-900 text-amber-200 text-[11px] font-bold py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center justify-center gap-0.5">
+                        <span>⚡ 영양제 주입</span>
+                        <span class="text-[8px] opacity-75">즉시 35% 성장</span>
+                    </button>
+                    <button id="care-uproot-btn" class="bg-red-950 border border-red-900 hover:bg-red-900/50 text-red-300 text-[11px] font-bold py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center justify-center gap-0.5">
+                        <span>🪓 뿌리 뽑기</span>
+                        <span class="text-[8px] opacity-75">나무 삭제하기</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inventory & Currency Status Display -->
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                <!-- Wallet -->
+                <div class="bg-slate-900/80 border border-yellow-900/30 rounded-2xl p-3 flex flex-col justify-center text-center col-span-1">
+                    <span class="text-[10px] text-slate-400 uppercase tracking-widest block">나의 에코 코인</span>
+                    <span id="ranch-money-count" class="font-black text-yellow-400 text-lg block my-1">0개</span>
+                    <span class="text-[8px] text-slate-500 block leading-tight">200걸음 = 1🪙</span>
+                </div>
+                <!-- Live Bag (Inventory) - Expanded to support 5 Tree Seeds + Items -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 col-span-2">
+                    <span class="text-[10px] text-slate-400 uppercase tracking-widest block mb-1 font-bold">보유 가방 🎒</span>
+                    <div class="grid grid-cols-5 gap-1 text-center text-[9px] mb-1.5">
+                        <div class="bg-slate-950/60 p-1 rounded-lg border border-slate-800">
+                            <span class="block" title="소나무">🌲</span>
+                            <span id="inv-pine" class="font-bold">0개</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1 rounded-lg border border-slate-800">
+                            <span class="block" title="참나무">🌳</span>
+                            <span id="inv-oak" class="font-bold">0개</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1 rounded-lg border border-slate-800">
+                            <span class="block" title="벚나무">🌸</span>
+                            <span id="inv-cherry" class="font-bold">0개</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1 rounded-lg border border-slate-800">
+                            <span class="block" title="단풍나무">🍁</span>
+                            <span id="inv-maple" class="font-bold">0개</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-1 rounded-lg border border-slate-800">
+                            <span class="block" title="은행나무">🍂</span>
+                            <span id="inv-ginkgo" class="font-bold">0개</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-center text-[10px]">
+                        <div class="bg-slate-950/60 py-1 px-2 rounded-lg border border-blue-950/50 flex items-center justify-center gap-1.5">
+                            <span>💧 물뿌리개:</span>
+                            <span id="inv-can" class="font-extrabold text-blue-400">1개</span>
+                        </div>
+                        <div class="bg-slate-950/60 py-1 px-2 rounded-lg border border-amber-950/50 flex items-center justify-center gap-1.5">
+                            <span>⚡ 영양제:</span>
+                            <span id="inv-acc" class="font-extrabold text-amber-400">0개</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Plant Seed Interaction Row (Dynamic 5-seed planting buttons) -->
+            <div class="mb-4 bg-slate-900/40 p-3 rounded-2xl border border-slate-800/40">
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest block mb-2 text-center font-bold">🌱 정원에 나무 심기 (씨앗 터치)</span>
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button id="plant-pine-btn" class="bg-emerald-950/40 border border-emerald-800/40 hover:bg-emerald-900/40 text-white font-bold text-[9px] py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center">
+                        <span class="text-base">🌲</span>
+                        <span class="mt-0.5 scale-90">소나무</span>
+                        <span id="plant-pine-badge" class="text-[8px] text-emerald-400 mt-0.5">0개</span>
+                    </button>
+                    <button id="plant-oak-btn" class="bg-emerald-950/40 border border-emerald-800/40 hover:bg-emerald-900/40 text-white font-bold text-[9px] py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center">
+                        <span class="text-base">🌳</span>
+                        <span class="mt-0.5 scale-90">참나무</span>
+                        <span id="plant-oak-badge" class="text-[8px] text-emerald-400 mt-0.5">0개</span>
+                    </button>
+                    <button id="plant-cherry-btn" class="bg-emerald-950/40 border border-emerald-800/40 hover:bg-emerald-900/40 text-white font-bold text-[9px] py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center">
+                        <span class="text-base">🌸</span>
+                        <span class="mt-0.5 scale-90">벚나무</span>
+                        <span id="plant-cherry-badge" class="text-[8px] text-emerald-400 mt-0.5">0개</span>
+                    </button>
+                    <button id="plant-maple-btn" class="bg-emerald-950/40 border border-emerald-800/40 hover:bg-emerald-900/40 text-white font-bold text-[9px] py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center">
+                        <span class="text-base">🍁</span>
+                        <span class="mt-0.5 scale-90">단풍나무</span>
+                        <span id="plant-maple-badge" class="text-[8px] text-emerald-400 mt-0.5">0개</span>
+                    </button>
+                    <button id="plant-ginkgo-btn" class="bg-emerald-950/40 border border-emerald-800/40 hover:bg-emerald-900/40 text-white font-bold text-[9px] py-2 rounded-xl transition-all active:scale-95 flex flex-col items-center">
+                        <span class="text-base">🍂</span>
+                        <span class="mt-0.5 scale-90">은행나무</span>
+                        <span id="plant-ginkgo-badge" class="text-[8px] text-emerald-400 mt-0.5">0개</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= [VIEW 3: ECO PORTABLE SHOP (에코상점 탭으로 이동됨)] ================= -->
+        <div id="shop-view" class="hidden transition-all duration-500 opacity-0">
+            <!-- Shop Header -->
+            <header class="flex items-center justify-between mb-4 pb-2 border-b border-yellow-950">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🏪</span>
+                    <div>
+                        <h2 class="text-lg font-black text-yellow-500 tracking-tight leading-none">에코 상점</h2>
+                        <span class="text-[9px] text-slate-400">보유한 에코 코인으로 유용한 아이템 교환</span>
+                    </div>
+                </div>
+                <!-- Mini Wallet inside Shop -->
+                <div class="bg-yellow-950/30 border border-yellow-800/50 px-2.5 py-1 rounded-xl text-xs font-bold text-yellow-400 flex items-center gap-1">
+                    <span>🪙</span>
+                    <span id="shop-money-count">0개</span>
+                </div>
+            </header>
+
+            <!-- Expanded 5 Tree Seeds Catalog -->
+            <div class="bg-slate-900/60 border border-slate-850 rounded-2xl p-4 mb-4">
+                <h3 class="text-xs font-black text-slate-300 mb-3 tracking-wider uppercase">🌱 정수 식물 씨앗 (총 5종)</h3>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <!-- Shop Item 1: Pine Seed -->
+                    <button onclick="buyShopItem('pineSeed')" class="bg-slate-950/80 hover:bg-slate-900 border border-emerald-950 p-3 rounded-xl flex flex-col items-center text-center transition-all duration-300 active:scale-95 group">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">🌲</span>
+                        <span class="text-xs font-bold mt-2 text-slate-200">소나무 씨앗</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold mt-0.5">정화 0.2배속</span>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2 bg-yellow-950/30 px-2 py-0.5 rounded-full">🪙 5 코인</span>
+                    </button>
+                    <!-- Shop Item 2: Oak Seed -->
+                    <button onclick="buyShopItem('oakSeed')" class="bg-slate-950/80 hover:bg-slate-900 border border-emerald-950 p-3 rounded-xl flex flex-col items-center text-center transition-all duration-300 active:scale-95 group">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">🌳</span>
+                        <span class="text-xs font-bold mt-2 text-slate-200">참나무 씨앗</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold mt-0.5">정화 0.5배속</span>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2 bg-yellow-950/30 px-2 py-0.5 rounded-full">🪙 8 코인</span>
+                    </button>
+                    <!-- Shop Item 3: Cherry Seed -->
+                    <button onclick="buyShopItem('cherrySeed')" class="bg-slate-950/80 hover:bg-slate-900 border border-emerald-950 p-3 rounded-xl flex flex-col items-center text-center transition-all duration-300 active:scale-95 group">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">🌸</span>
+                        <span class="text-xs font-bold mt-2 text-slate-200">벚나무 씨앗</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold mt-0.5">정화 1.2배속</span>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2 bg-yellow-950/30 px-2 py-0.5 rounded-full">🪙 12 코인</span>
+                    </button>
+                    <!-- Shop Item 4: Maple Seed -->
+                    <button onclick="buyShopItem('mapleSeed')" class="bg-slate-950/80 hover:bg-slate-900 border border-emerald-950 p-3 rounded-xl flex flex-col items-center text-center transition-all duration-300 active:scale-95 group">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">🍁</span>
+                        <span class="text-xs font-bold mt-2 text-slate-200">단풍나무 씨앗</span>
+                        <span class="text-[10px] text-emerald-400 font-semibold mt-0.5">정화 1.8배속</span>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2 bg-yellow-950/30 px-2 py-0.5 rounded-full">🪙 16 코인</span>
+                    </button>
+                </div>
+                
+                <!-- Shop Item 5: Ginkgo Seed (Full-width for balance) -->
+                <button onclick="buyShopItem('ginkgoSeed')" class="w-full bg-slate-950/80 hover:bg-slate-900 border border-emerald-950 p-3 rounded-xl flex items-center justify-between transition-all duration-300 active:scale-95 group px-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">🍂</span>
+                        <div class="text-left">
+                            <span class="text-xs font-bold block text-slate-200">은행나무 씨앗</span>
+                            <span class="text-[10px] text-emerald-400 font-semibold">정화 최고 가속 (2.5배속)</span>
+                        </div>
+                    </div>
+                    <span class="text-xs text-yellow-400 font-extrabold bg-yellow-950/30 px-3 py-1 rounded-full">🪙 22 코인</span>
+                </button>
+            </div>
+
+            <!-- Shop Items & Boosts Section -->
+            <div class="bg-slate-900/60 border border-slate-850 rounded-2xl p-4">
+                <h3 class="text-xs font-black text-slate-300 mb-3 tracking-wider uppercase">💧 케어 및 가속 아이템</h3>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <!-- Shop Item 6: Watering Can -->
+                    <button onclick="buyShopItem('can')" class="bg-slate-950/80 hover:bg-slate-900 border border-blue-950 p-3 rounded-xl flex flex-col items-center justify-between text-center transition-all duration-300 active:scale-95 group min-h-[110px]">
+                        <span class="text-2xl group-hover:rotate-12 transition-transform">💧</span>
+                        <div class="mt-1">
+                            <span class="text-xs font-bold block text-slate-200">물뿌리개</span>
+                            <span class="text-[9px] text-slate-400 block mt-0.5">나무 수분 100% 보충</span>
+                        </div>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2">🪙 2 코인</span>
+                    </button>
+                    <!-- Shop Item 7: Growth Accelerator / Nutrient -->
+                    <button onclick="buyShopItem('acc')" class="bg-slate-950/80 hover:bg-slate-900 border border-amber-950 p-3 rounded-xl flex flex-col items-center justify-between text-center transition-all duration-300 active:scale-95 group min-h-[110px]">
+                        <span class="text-2xl group-hover:scale-110 transition-transform">⚡</span>
+                        <div class="mt-1">
+                            <span class="text-xs font-bold block text-slate-200">친환경 영양제</span>
+                            <span class="text-[9px] text-slate-400 block mt-0.5">즉시 성장속도 35% 가속</span>
+                        </div>
+                        <span class="text-xs text-yellow-400 font-extrabold mt-2">🪙 4 코인</span>
+                    </button>
+                </div>
+                <!-- Shop Item 8: Step 2x Booster Buff -->
+                <button onclick="buyShopItem('booster')" class="w-full bg-slate-950/80 hover:bg-slate-900 border border-amber-950/40 p-3 rounded-xl flex items-center justify-between transition-all duration-300 active:scale-95 group px-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl group-hover:scale-110 transition-transform">👟</span>
+                        <div class="text-left">
+                            <span class="text-xs font-bold block text-slate-200">에코 부스터 슈즈</span>
+                            <span class="text-[10px] text-amber-400 font-semibold">30분 동안 모든 획득 걸음 수 2배 적립!</span>
+                        </div>
+                    </div>
+                    <span class="text-xs text-yellow-400 font-extrabold bg-yellow-950/30 px-3 py-1 rounded-full">🪙 10 코인</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= [NEW INTEGRATED BOTTOM NAVIGATION BAR] ================= -->
+        <nav class="mt-6 pt-4 border-t border-slate-800/80 grid grid-cols-3 gap-2 text-center" id="bottom-nav">
+            <button onclick="switchView('earth')" id="nav-earth" class="py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 bg-slate-900 border border-slate-700/60 text-white font-bold text-xs shadow-lg">
+                <span class="text-lg">🌍</span>
+                <span>지구 정화</span>
+            </button>
+            <button onclick="switchView('garden')" id="nav-garden" class="py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 text-slate-400 hover:text-slate-200 font-medium text-xs">
+                <span class="text-lg">🏡</span>
+                <span>비밀 정원</span>
+            </button>
+            <button onclick="switchView('shop')" id="nav-shop" class="py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 text-slate-400 hover:text-slate-200 font-medium text-xs">
+                <span class="text-lg">🏪</span>
+                <span>에코 상점</span>
+            </button>
+        </nav>
+
+    </main>
+
+    <!-- Footer Dynamic Eco Message Indicator -->
+    <footer class="mt-6 text-center z-10 select-none">
+        <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">ECO SYSTEM GLOBAL NETWORKS</p>
+        <p class="text-[9px] text-slate-600 mt-1">지구 수명 연장을 위한 탈탄소 걷기 시뮬레이터 v2.5</p>
+    </footer>
+
+    <!-- JS Logical Implementation -->
+    <script>
+        // Core persistent state variable defaults (Supporting 5 species of trees)
+        let state = {
+            steps: 0,
+            accumulatedCarbon: 0.0, // Permanent carbon offsets stored
+            coins: 0,
+            stepsSinceLastCoin: 0,
+            purifyRate: 0.0,
+            activeView: 'earth', // 'earth', 'garden', or 'shop'
+            isMeasuring: false,
+            isSimulating: false,
+            doubleStepsUntil: 0, // 30분 걸음 2배 버프 만료 타임스탬프
+            inventory: {
+                pineSeed: 0,
+                oakSeed: 0,
+                cherrySeed: 0,
+                mapleSeed: 0,
+                ginkgoSeed: 0,
+                can: 1, // Start with 1 water can
+                acc: 0
+            },
+            plantedTrees: [] // Array representing active garden trees
+        };
+
+        // Static Constants
+        const GOAL_STEPS = 10000;
+        const STEPS_PER_COIN = 200;
+        const METERS_PER_STEP = 0.7; // Standard calculation
+        const CO2_KG_REDUCTION_PER_STEP = 0.00013; // Approx savings compared to car driving
+
+        // Simulation parameters
+        let simInterval = null;
+        let sensorMotionHandler = null;
+        let selectedTreeIdForCare = null;
+        let lastCoinToastTime = 0; // Track last toast time for coins to prevent spam
+
+        // Load state from browser storage
+        function loadSavedState() {
+            try {
+                const saved = localStorage.getItem('earth_keeper_state_v2_5');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Standard properties restoration
+                    if (typeof parsed.steps === 'number') state.steps = parsed.steps;
+                    if (typeof parsed.accumulatedCarbon === 'number') state.accumulatedCarbon = parsed.accumulatedCarbon;
+                    if (typeof parsed.coins === 'number') state.coins = parsed.coins;
+                    if (typeof parsed.stepsSinceLastCoin === 'number') state.stepsSinceLastCoin = parsed.stepsSinceLastCoin;
+                    if (typeof parsed.doubleStepsUntil === 'number') state.doubleStepsUntil = parsed.doubleStepsUntil;
+                    if (parsed.inventory) state.inventory = { ...state.inventory, ...parsed.inventory };
+                    if (Array.isArray(parsed.plantedTrees)) state.plantedTrees = parsed.plantedTrees;
+                    
+                    calculatePurificationRate();
+                }
+            } catch (err) {
+                console.error("Failed to restore previous save state:", err);
+            }
+        }
+
+        // Save current progress to client storage
+        function saveCurrentState() {
+            try {
+                localStorage.setItem('earth_keeper_state_v2_5', JSON.stringify(state));
+            } catch (err) {
+                console.error("Failed to write state:", err);
+            }
+        }
+
+        // Custom, premium UI Toast alert (avoid using browser blocker alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            // FIXED: Limit active toasts to max 2 to prevent screen covering
+            while (container.childNodes.length >= 2) {
+                container.removeChild(container.firstChild);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-2 p-3.5 rounded-xl border text-xs font-black tracking-wide shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 select-none pointer-events-auto`;
+            
+            // Set styles based on toast type
+            if (type === 'success') {
+                toast.className += ' bg-slate-900 border-emerald-500/50 text-emerald-400';
+            } else if (type === 'error') {
+                toast.className += ' bg-slate-900 border-red-500/50 text-red-400';
+            } else if (type === 'warning') {
+                toast.className += ' bg-slate-900 border-yellow-500/50 text-yellow-400';
+            } else {
+                toast.className += ' bg-slate-900 border-blue-500/50 text-blue-400';
+            }
+
+            toast.innerHTML = `
+                <span>${type === 'success' ? '🌱' : type === 'error' ? '💥' : '🪙'}</span>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Animate In
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Animate Out & Destroy
+            setTimeout(() => {
+                toast.classList.add('translate-y-[-10px]', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Calculate dynamic purification based on Steps & active grown trees
+        function calculatePurificationRate() {
+            // Steps contribution (maxes out at 80% at 10k steps)
+            let stepContribution = (state.steps / GOAL_STEPS) * 80.0;
+            if (stepContribution > 80.0) stepContribution = 80.0;
+
+            // Garden Contribution (up to 20% more for active trees)
+            let treeContribution = 0;
+            state.plantedTrees.forEach(t => {
+                // Highly grown trees contribute based on type factors
+                let speciesFactor = 1.0;
+                if (t.type === 'oak') speciesFactor = 1.2;
+                if (t.type === 'cherry') speciesFactor = 1.5;
+                if (t.type === 'maple') speciesFactor = 1.8;
+                if (t.type === 'ginkgo') speciesFactor = 2.2;
+
+                if (t.growth >= 100) {
+                    treeContribution += 4.0 * speciesFactor; // Up to 8.8% per fully grown tree based on tier
+                } else {
+                    treeContribution += (t.growth / 100.0) * 1.0 * speciesFactor;
+                }
+            });
+            if (treeContribution > 20.0) treeContribution = 20.0;
+
+            state.purifyRate = Math.min(100.0, stepContribution + treeContribution);
+        }
+
+        // Dynamically shift Earth textures, atmosphere glow, and color styling based on Purify Rate
+        function updateVisualGradients() {
+            const rate = state.purifyRate;
+            
+            // Elements
+            const ambientGlow = document.getElementById('ambient-glow');
+            const mainCard = document.getElementById('main-card');
+            const appTitle = document.getElementById('app-title');
+            const subtitle = document.getElementById('status-subtitle');
+            const rateIndicator = document.getElementById('rate-indicator');
+            const purifyRateText = document.getElementById('purify-rate');
+            const carbonValText = document.getElementById('carbon-val');
+            const carbonContainer = document.getElementById('carbon-display');
+
+            // SVGs
+            const glowMagma = document.getElementById('glow-magma');
+            const glowClean = document.getElementById('glow-clean');
+            const baseMagma = document.getElementById('base-magma');
+            const baseClean = document.getElementById('base-clean');
+            const magmaCracks = document.getElementById('magma-cracks');
+            const ashClouds = document.getElementById('ash-clouds');
+            const pureClouds = document.getElementById('pure-clouds');
+            const atmosphereRing = document.getElementById('atmosphere-ring');
+
+            // Forests layers on globe
+            const forest1 = document.getElementById('forest-group-1');
+            const forest2 = document.getElementById('forest-group-2');
+
+            // Update UI elements based on purification percentage
+            purifyRateText.innerText = `${rate.toFixed(1)}%`;
+            
+            // Gradual transition values
+            const fraction = rate / 100.0;
+
+            // 1. Update backgrounds
+            if (fraction < 0.5) {
+                // Volcanic / Molten look
+                ambientGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(220, 38, 38, ${0.35 * (1 - fraction)}) 0%, rgba(30, 10, 10, 0.9) 70%, rgba(12, 2, 2, 1) 100%)`;
+                mainCard.className = "w-full max-w-md bg-slate-950/95 backdrop-blur-2xl border rounded-3xl p-6 shadow-2xl relative z-10 transition-all duration-1000 magma-glow";
+                appTitle.className = "text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500 transition-all duration-1000";
+                appTitle.innerText = "원시 마그마 지구";
+                subtitle.innerText = "마그마 바다를 식히기 위해 걸어주세요! (목표: 10,000걸음)";
+                subtitle.className = "text-xs text-red-400 font-black mt-2 uppercase tracking-wider";
+                rateIndicator.className = "w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse";
+                purifyRateText.className = "text-red-400 font-black";
+                carbonValText.className = "text-red-400";
+                carbonContainer.classList.remove('border-emerald-950');
+            } else if (fraction >= 0.5 && fraction < 0.9) {
+                // Halfway purified cooling look
+                ambientGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.15) 0%, rgba(15, 23, 42, 0.9) 70%, rgba(2, 6, 23, 1) 100%)`;
+                mainCard.className = "w-full max-w-md bg-slate-950/95 backdrop-blur-2xl border rounded-3xl p-6 shadow-2xl relative z-10 transition-all duration-1000 pure-glow";
+                appTitle.className = "text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-500 transition-all duration-1000";
+                appTitle.innerText = "지구 냉각 진행중";
+                subtitle.innerText = "점차 푸른빛을 되찾고 있습니다. 조금 더 힘내세요!";
+                subtitle.className = "text-xs text-teal-400 font-black mt-2 uppercase tracking-wider";
+                rateIndicator.className = "w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse";
+                purifyRateText.className = "text-teal-400 font-black";
+                carbonValText.className = "text-teal-400";
+                carbonContainer.classList.add('border-emerald-950');
+            } else {
+                // Beautiful completely purified planet
+                ambientGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.35) 0%, rgba(15, 23, 42, 0.9) 70%, rgba(2, 6, 23, 1) 100%)`;
+                mainCard.className = "w-full max-w-md bg-slate-950/95 backdrop-blur-2xl border rounded-3xl p-6 shadow-2xl relative z-10 transition-all duration-1000 pure-glow";
+                appTitle.className = "text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 transition-all duration-1000";
+                appTitle.innerText = "풍요로운 생명의 지구";
+                subtitle.innerText = "완전한 정화를 마쳤습니다! 정원을 아름답게 가꿔보세요!";
+                subtitle.className = "text-xs text-emerald-400 font-black mt-2 uppercase tracking-wider";
+                rateIndicator.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+                purifyRateText.className = "text-emerald-400 font-black";
+                carbonValText.className = "text-emerald-400";
+                carbonContainer.classList.add('border-emerald-950');
+            }
+
+            // 2. Interpolate Globe opacity values
+            glowMagma.style.opacity = Math.max(0, 1 - (fraction * 1.3));
+            glowClean.style.opacity = Math.min(1, fraction * 1.3);
+            baseMagma.style.opacity = Math.max(0, 1 - (fraction * 1.5));
+            baseClean.style.opacity = Math.min(1, fraction * 1.5);
+            magmaCracks.style.opacity = Math.max(0, 1 - (fraction * 1.8));
+            ashClouds.style.opacity = Math.max(0, 1 - (fraction * 2.0));
+            pureClouds.style.opacity = Math.min(1, fraction * 1.2);
+
+            // Continents recoloring
+            const continentPaths = document.querySelectorAll('.continent-path');
+            continentPaths.forEach(path => {
+                if (fraction > 0.5) {
+                    path.setAttribute('fill', '#15803d'); // Vibrant forest green
+                } else {
+                    path.setAttribute('fill', '#2d221e'); // Dry volcanic rock
+                }
+            });
+
+            // Forest layer control based on green rate
+            if (fraction > 0.4) {
+                forest1.style.opacity = Math.min(1, (fraction - 0.4) * 2.5);
+                forest2.style.opacity = Math.min(1, (fraction - 0.4) * 2.5);
+            } else {
+                forest1.style.opacity = 0;
+                forest2.style.opacity = 0;
+            }
+
+            // Atmosphere ring pulse matching color
+            if (fraction > 0.5) {
+                atmosphereRing.className = "absolute inset-2 rounded-full border border-cyan-500/30 animate-ping pointer-events-none transition-all duration-1000";
+            } else {
+                atmosphereRing.className = "absolute inset-2 rounded-full border border-red-500/30 animate-ping pointer-events-none transition-all duration-1000";
+            }
+        }
+
+        // Render space background & ash drifting dynamically
+        function setupSpaceEffects() {
+            const starsContainer = document.getElementById('stars-container');
+            const pollutionContainer = document.getElementById('pollution-container');
+            if (!starsContainer || !pollutionContainer) return;
+
+            starsContainer.innerHTML = '';
+            pollutionContainer.innerHTML = '';
+
+            // Generate deep space background stars
+            for (let i = 0; i < 40; i++) {
+                const star = document.createElement('div');
+                star.className = "absolute rounded-full bg-white";
+                star.style.width = `${Math.random() * 1.8 + 0.5}px`;
+                star.style.height = star.style.width;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.opacity = Math.random() * 0.7 + 0.2;
+                starsContainer.appendChild(star);
+            }
+
+            // Generate drift particles (representing ashes when magma exists, or pollen when forest exists)
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = "absolute rounded-full pointer-events-none pollution-particle opacity-0";
+                
+                // Random styles for drift keyframe values
+                const isMagma = state.purifyRate < 50;
+                particle.style.background = isMagma ? 'rgba(239, 110, 68, 0.45)' : 'rgba(52, 211, 153, 0.4)';
+                particle.style.width = `${Math.random() * 7 + 3}px`;
+                particle.style.height = particle.style.width;
+                particle.style.bottom = `-10%`;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.setProperty('--duration', `${Math.random() * 15 + 10}s`);
+                particle.style.setProperty('--max-op', `${Math.random() * 0.4 + 0.1}`);
+                particle.style.animationDelay = `${Math.random() * 12}s`;
+                
+                pollutionContainer.appendChild(particle);
+            }
+        }
+
+        // Active Buff Countdown Timer update function (Declared globally to fix scope ReferenceError)
+        function updateBuffTimer() {
+            const buffEl = document.getElementById('buff-indicator');
+            if (!buffEl) return;
+            
+            const now = Date.now();
+            if (state.doubleStepsUntil && now < state.doubleStepsUntil) {
+                const timeLeftMs = state.doubleStepsUntil - now;
+                const minutes = Math.floor(timeLeftMs / 60000);
+                const seconds = Math.floor((timeLeftMs % 60000) / 1000);
+                const formattedSec = seconds < 10 ? '0' + seconds : seconds;
+                
+                buffEl.innerText = `👟 2배 부스터 적용 중 (${minutes}:${formattedSec})`;
+                buffEl.classList.remove('hidden');
+            } else {
+                buffEl.classList.add('hidden');
+            }
+        }
+
+        // Refresh all numbers and inventory counters on the screen
+        function renderDashboard() {
+            document.getElementById('step-display').innerText = state.steps.toLocaleString();
+            
+            // Update Active Buff display
+            updateBuffTimer();
+
+            // Total Km walked
+            const distanceKm = state.steps * METERS_PER_STEP / 1000;
+            document.getElementById('km-display').innerText = distanceKm.toFixed(2);
+
+            // CO2 reduction
+            const sessionCarbon = state.steps * CO2_KG_REDUCTION_PER_STEP;
+            const totalCarbon = state.accumulatedCarbon + sessionCarbon;
+            document.getElementById('carbon-val').innerText = totalCarbon.toFixed(3);
+
+            // Eco Coins Dashboard
+            document.getElementById('money-display-earth').innerText = `${state.coins}개`;
+            document.getElementById('ranch-money-count').innerText = `${state.coins}개`;
+            document.getElementById('shop-money-count').innerText = `${state.coins}개`;
+            
+            // Progress towards next coin
+            const stepsRemaining = STEPS_PER_COIN - state.stepsSinceLastCoin;
+            document.getElementById('rate-to-next-coin').innerText = `다음 코인까지: ${stepsRemaining}걸음`;
+
+            // Update Garden View Inventory counters (5 items)
+            document.getElementById('inv-pine').innerText = `${state.inventory.pineSeed || 0}개`;
+            document.getElementById('inv-oak').innerText = `${state.inventory.oakSeed || 0}개`;
+            document.getElementById('inv-cherry').innerText = `${state.inventory.cherrySeed || 0}개`;
+            document.getElementById('inv-maple').innerText = `${state.inventory.mapleSeed || 0}개`;
+            document.getElementById('inv-ginkgo').innerText = `${state.inventory.ginkgoSeed || 0}개`;
+            document.getElementById('inv-can').innerText = `${state.inventory.can || 0}개`;
+            document.getElementById('inv-acc').innerText = `${state.inventory.acc || 0}개`;
+
+            // Update planting badges
+            document.getElementById('plant-pine-badge').innerText = `${state.inventory.pineSeed || 0}개`;
+            document.getElementById('plant-oak-badge').innerText = `${state.inventory.oakSeed || 0}개`;
+            document.getElementById('plant-cherry-badge').innerText = `${state.inventory.cherrySeed || 0}개`;
+            document.getElementById('plant-maple-badge').innerText = `${state.inventory.mapleSeed || 0}개`;
+            document.getElementById('plant-ginkgo-badge').innerText = `${state.inventory.ginkgoSeed || 0}개`;
+
+            // Run visuals
+            calculatePurificationRate();
+            updateVisualGradients();
+            renderGardenField();
+        }
+
+        // Shop Exchange Operations
+        function buyShopItem(itemType) {
+            let cost = 0;
+            let targetProp = '';
+            let itemName = '';
+
+            if (itemType === 'pineSeed') { cost = 5; targetProp = 'pineSeed'; itemName = '소나무 씨앗'; }
+            else if (itemType === 'oakSeed') { cost = 8; targetProp = 'oakSeed'; itemName = '참나무 씨앗'; }
+            else if (itemType === 'cherrySeed') { cost = 12; targetProp = 'cherrySeed'; itemName = '벚나무 씨앗'; }
+            else if (itemType === 'mapleSeed') { cost = 16; targetProp = 'mapleSeed'; itemName = '단풍나무 씨앗'; }
+            else if (itemType === 'ginkgoSeed') { cost = 22; targetProp = 'ginkgoSeed'; itemName = '은행나무 씨앗'; }
+            else if (itemType === 'can') { cost = 2; targetProp = 'can'; itemName = '물뿌리개'; }
+            else if (itemType === 'acc') { cost = 4; targetProp = 'acc'; itemName = '친환경 영양제'; }
+            else if (itemType === 'booster') {
+                cost = 10;
+                if (state.coins < cost) {
+                    showToast(`에코 코인이 부족합니다! (필요: ${cost}개)`, 'error');
+                    return;
+                }
+                state.coins -= cost;
+                
+                const durationMs = 30 * 60 * 1000;
+                const now = Date.now();
+                if (state.doubleStepsUntil && now < state.doubleStepsUntil) {
+                    state.doubleStepsUntil += durationMs;
+                } else {
+                    state.doubleStepsUntil = now + durationMs;
+                }
+                
+                showToast(`에코 부스터 슈즈 가동! 30분 동안 모든 걸음이 2배로 증가합니다! 👟`, 'success');
+                saveCurrentState();
+                renderDashboard();
+                return;
+            }
+
+            if (state.coins < cost) {
+                showToast(`에코 코인이 부족합니다! (필요: ${cost}개)`, 'error');
+                return;
+            }
+
+            state.coins -= cost;
+            state.inventory[targetProp] = (state.inventory[targetProp] || 0) + 1;
+            showToast(`${itemName}을(를) 구매하였습니다!`, 'success');
+            
+            saveCurrentState();
+            renderDashboard();
+        }
+
+        // Add steps dynamically and grant eco coins accordingly
+        function addSteps(amount) {
+            let actualAmount = amount;
+            const isBuffActive = Date.now() < state.doubleStepsUntil;
+            if (isBuffActive) {
+                actualAmount = amount * 2;
+            }
+            state.steps += actualAmount;
+            state.stepsSinceLastCoin += actualAmount;
+
+            // Compute reward coins trigger
+            if (state.stepsSinceLastCoin >= STEPS_PER_COIN) {
+                const bonusCoins = Math.floor(state.stepsSinceLastCoin / STEPS_PER_COIN);
+                state.coins += bonusCoins;
+                state.stepsSinceLastCoin = state.stepsSinceLastCoin % STEPS_PER_COIN;
+                
+                // FIXED: Prevent screen-covering spam by rate limiting the coin toast (especially during fast simulation)
+                const now = Date.now();
+                if (now - lastCoinToastTime > 3000) {
+                    showToast(`축하합니다! 걷기 보상으로 에코 코인 🪙${bonusCoins}개를 획득했습니다!`, 'success');
+                    lastCoinToastTime = now;
+                }
+            }
+
+            // Passive dynamic growth calculation on trees upon walking!
+            growTreesOnAction(actualAmount);
+
+            saveCurrentState();
+            renderDashboard();
+        }
+
+        // Garden Soil Tree Planting (Supporting 5 species)
+        function plantTree(treeType) {
+            let seedProp = '';
+            let emoji = '';
+            let label = '';
+
+            if (treeType === 'pine') { seedProp = 'pineSeed'; emoji = '🌲'; label = '소나무'; }
+            else if (treeType === 'oak') { seedProp = 'oakSeed'; emoji = '🌳'; label = '참나무'; }
+            else if (treeType === 'cherry') { seedProp = 'cherrySeed'; emoji = '🌸'; label = '벚나무'; }
+            else if (treeType === 'maple') { seedProp = 'mapleSeed'; emoji = '🍁'; label = '단풍나무'; }
+            else if (treeType === 'ginkgo') { seedProp = 'ginkgoSeed'; emoji = '🍂'; label = '은행나무'; }
+
+            if (!state.inventory[seedProp] || state.inventory[seedProp] <= 0) {
+                showToast(`${label} 씨앗이 없습니다. 에코상점에서 먼저 구매하세요!`, 'warning');
+                return;
+            }
+
+            // Limit trees on small garden plot to 8 to avoid overlapping
+            if (state.plantedTrees.length >= 8) {
+                showToast(`정원이 가득 찼습니다. 더 이상 나무를 심을 수 없습니다!`, 'error');
+                return;
+            }
+
+            // Consume seed & register new tree instance
+            state.inventory[seedProp]--;
+            
+            // Dynamic coordinates to fit inside pasture dimensions nicely
+            const paddingX = 15;
+            const paddingY = 20;
+            const randX = Math.floor(Math.random() * (100 - (paddingX * 2))) + paddingX;
+            const randY = Math.floor(Math.random() * (100 - (paddingY * 2))) + paddingY;
+
+            const newTree = {
+                id: 'tree_' + Date.now() + '_' + Math.floor(Math.random()*100),
+                type: treeType,
+                emoji: emoji,
+                label: label,
+                posX: randX,
+                posY: randY,
+                growth: 5, // Starts as seedling (🌱)
+                water: 100 // Fully watered initially
+            };
+
+            state.plantedTrees.push(newTree);
+            showToast(`정원에 ${label} 씨앗을 정성껏 심었습니다! 🌱`, 'success');
+            
+            saveCurrentState();
+            renderDashboard();
+        }
+
+        // Action Walk triggers global tree growth
+        function growTreesOnAction(stepsWalked) {
+            if (state.plantedTrees.length === 0) return;
+
+            state.plantedTrees.forEach(t => {
+                if (t.growth >= 100) return; // Already fully grown
+
+                // Tree dry reduction: Water drops 1% per 20 steps
+                const waterLoss = stepsWalked * 0.05;
+                t.water = Math.max(0, t.water - waterLoss);
+
+                // Trees with adequate water grow much faster!
+                let growthMultiplier = 1.0;
+                if (t.type === 'oak') growthMultiplier = 1.4;
+                if (t.type === 'cherry') growthMultiplier = 1.9;
+                if (t.type === 'maple') growthMultiplier = 2.4;
+                if (t.type === 'ginkgo') growthMultiplier = 3.0;
+
+                if (t.water <= 0) {
+                    // Dry trees grow extremely slowly
+                    t.growth += (stepsWalked * 0.001) * growthMultiplier;
+                } else {
+                    t.growth += (stepsWalked * 0.015) * growthMultiplier;
+                }
+
+                t.growth = Math.min(100, t.growth);
+            });
+        }
+
+        // Render Trees inside pasture ranch area
+        function renderGardenField() {
+            const container = document.getElementById('trees-container');
+            const hint = document.getElementById('empty-garden-hint');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            if (state.plantedTrees.length === 0) {
+                hint.classList.remove('opacity-0');
+                hint.classList.add('opacity-100');
+                return;
+            } else {
+                hint.classList.remove('opacity-100');
+                hint.classList.add('opacity-0');
+            }
+
+            state.plantedTrees.forEach(t => {
+                const div = document.createElement('div');
+                div.className = "absolute z-30 cursor-pointer transform -translate-x-1/2 -translate-y-1/2 hover:scale-125 transition-all duration-300 flex flex-col items-center select-none";
+                div.style.left = `${t.posX}%`;
+                div.style.top = `${t.posY}%`;
+
+                // Interactive click details
+                div.onclick = (e) => {
+                    e.stopPropagation();
+                    openTreeCare(t.id);
+                };
+
+                // Decide Tree appearance emoji depending on Growth Progress
+                let currentEmoji = '🌱'; // Seedling
+                if (t.growth > 25 && t.growth <= 60) {
+                    currentEmoji = '🌿'; // Sapling
+                } else if (t.growth > 60 && t.growth < 100) {
+                    currentEmoji = '🪴'; // Growing plant
+                } else if (t.growth >= 100) {
+                    currentEmoji = t.emoji; // Full grown beautiful customized tree
+                }
+
+                // Append small status water indicator dots below trees
+                const isThirsty = t.water < 30;
+                const waterColorClass = isThirsty ? 'bg-amber-500' : 'bg-cyan-500';
+
+                div.innerHTML = `
+                    <div class="text-3xl filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)] animate-bounce" style="animation-duration: ${Math.random()*2 + 2}s">${currentEmoji}</div>
+                    <div class="flex items-center gap-1 bg-slate-950/80 px-1.5 py-0.5 rounded-full border border-slate-800 text-[8px] font-black tracking-wider mt-0.5">
+                        <span class="w-1.5 h-1.5 rounded-full ${waterColorClass}"></span>
+                        <span>${t.growth.toFixed(0)}%</span>
+                    </div>
+                `;
+
+                container.appendChild(div);
+            });
+        }
+
+        // Active Garden Inspector Station
+        function openTreeCare(treeId) {
+            const tree = state.plantedTrees.find(t => t.id === treeId);
+            if (!tree) return;
+
+            selectedTreeIdForCare = treeId;
+            
+            // Fill drawer stats
+            document.getElementById('care-tree-badge').innerText = tree.label;
+            document.getElementById('care-tree-name').innerText = `${tree.label} 가드닝 모드`;
+            document.getElementById('care-tree-growth-txt').innerText = `${tree.growth.toFixed(0)}%`;
+            document.getElementById('care-tree-growth-bar').style.width = `${tree.growth}%`;
+            document.getElementById('care-tree-water-txt').innerText = `${tree.water.toFixed(0)}%`;
+            document.getElementById('care-tree-water-bar').style.width = `${tree.water}%`;
+
+            // Reveal visual board
+            const careCard = document.getElementById('tree-care-card');
+            careCard.classList.remove('hidden');
+            careCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function closeTreeCare() {
+            document.getElementById('tree-care-card').classList.add('hidden');
+            selectedTreeIdForCare = null;
+        }
+
+        // Single tree actions implementations
+        function waterSelectedTree() {
+            if (!selectedTreeIdForCare) return;
+            
+            if (!state.inventory.can || state.inventory.can <= 0) {
+                showToast("물뿌리개가 없습니다! 에코상점에서 충전하세요.", 'warning');
+                return;
+            }
+
+            const tree = state.plantedTrees.find(t => t.id === selectedTreeIdForCare);
+            if (tree) {
+                if (tree.water >= 100) {
+                    showToast("이미 수분이 충분합니다!", 'info');
+                    return;
+                }
+                state.inventory.can--;
+                tree.water = 100;
+                showToast("나무에 시원한 물을 주었습니다! 💧", 'success');
+                openTreeCare(tree.id); // Reload
+                saveCurrentState();
+                renderDashboard();
+            }
+        }
+
+        function fertilizeSelectedTree() {
+            if (!selectedTreeIdForCare) return;
+
+            if (!state.inventory.acc || state.inventory.acc <= 0) {
+                showToast("친환경 영양제가 부족합니다!", 'warning');
+                return;
+            }
+
+            const tree = state.plantedTrees.find(t => t.id === selectedTreeIdForCare);
+            if (tree) {
+                if (tree.growth >= 100) {
+                    showToast("이미 완전히 성장을 마친 건강한 나무입니다!", 'info');
+                    return;
+                }
+                state.inventory.acc--;
+                tree.growth = Math.min(100, tree.growth + 35);
+                showToast("영양이 흡수되어 세포 분열이 촉진됩니다! ⚡", 'success');
+                openTreeCare(tree.id); // Reload
+                saveCurrentState();
+                renderDashboard();
+            }
+        }
+
+        function uprootSelectedTree() {
+            if (!selectedTreeIdForCare) return;
+
+            // Confirm inside application (Avoid pure window.confirm)
+            const proceed = confirm("정말로 이 나무를 정원에서 삭제하시겠습니까? (되돌릴 수 없습니다)");
+            if (proceed) {
+                state.plantedTrees = state.plantedTrees.filter(t => t.id !== selectedTreeIdForCare);
+                showToast("나무를 정원에서 뽑아냈습니다.", 'warning');
+                closeTreeCare();
+                saveCurrentState();
+                renderDashboard();
+            }
+        }
+
+        // Swap Dashboard layouts smoothly using bottom navigation bar tabs
+        function switchView(target) {
+            const earthView = document.getElementById('earth-view');
+            const ranchView = document.getElementById('ranch-view');
+            const shopView = document.getElementById('shop-view');
+            
+            const navEarth = document.getElementById('nav-earth');
+            const navGarden = document.getElementById('nav-garden');
+            const navShop = document.getElementById('nav-shop');
+
+            // 1. Hide all views
+            [earthView, ranchView, shopView].forEach(view => {
+                view.classList.add('hidden', 'opacity-0');
+                view.classList.remove('opacity-100');
+            });
+
+            // 2. Remove active styles from nav buttons
+            [navEarth, navGarden, navShop].forEach(btn => {
+                btn.className = "py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 text-slate-400 hover:text-slate-200 font-medium text-xs";
+            });
+
+            // 3. Show targeted view and apply active styles
+            if (target === 'earth') {
+                earthView.classList.remove('hidden');
+                setTimeout(() => earthView.classList.add('opacity-100'), 50);
+                navEarth.className = "py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 bg-slate-900 border border-slate-700/60 text-white font-bold text-xs shadow-lg";
+                state.activeView = 'earth';
+            } else if (target === 'garden') {
+                ranchView.classList.remove('hidden');
+                setTimeout(() => ranchView.classList.add('opacity-100'), 50);
+                navGarden.className = "py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 bg-slate-900 border border-slate-700/60 text-white font-bold text-xs shadow-lg";
+                state.activeView = 'garden';
+            } else if (target === 'shop') {
+                shopView.classList.remove('hidden');
+                setTimeout(() => shopView.classList.add('opacity-100'), 50);
+                navShop.className = "py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-300 bg-slate-900 border border-slate-700/60 text-white font-bold text-xs shadow-lg";
+                state.activeView = 'shop';
+            }
+
+            saveCurrentState();
+        }
+
+        // Native accelerometer hookup with permissions request for Apple/Google
+        function toggleRealSensorMeasuring() {
+            const startBtn = document.getElementById('start-btn');
+            const ctrlPanel = document.getElementById('control-panel');
+
+            if (!state.isMeasuring) {
+                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    DeviceMotionEvent.requestPermission()
+                        .then(response => {
+                            if (response === 'granted') {
+                                registerSensorStepCounter();
+                                startMeasuringOnState();
+                            } else {
+                                showToast("센서 사용 권한이 거부되었습니다. 테스팅 시뮬레이터를 사용해주세요.", 'warning');
+                                startMeasuringOnState(); // fallback allows simulation anyway
+                            }
+                        })
+                        .catch(err => {
+                            console.error("Permission request failed:", err);
+                            startMeasuringOnState(); // fallback
+                        });
+                } else {
+                    registerSensorStepCounter();
+                    startMeasuringOnState();
+                }
+            } else {
+                stopMeasuringOnState();
+            }
+        }
+
+        function startMeasuringOnState() {
+            state.isMeasuring = true;
+            document.getElementById('start-btn').classList.add('hidden');
+            document.getElementById('control-panel').classList.remove('hidden');
+            showToast("실시간 측정을 개시하였습니다!", 'info');
+        }
+
+        function stopMeasuringOnState() {
+            state.isMeasuring = false;
+            if (state.isSimulating) {
+                toggleSimulationMode();
+            }
+            
+            document.getElementById('start-btn').classList.remove('hidden');
+            document.getElementById('control-panel').classList.add('hidden');
+            
+            if (sensorMotionHandler) {
+                window.removeEventListener('devicemotion', sensorMotionHandler);
+                sensorMotionHandler = null;
+            }
+            
+            showToast("계측을 중지하였습니다.", 'info');
+            
+            // Permanent lock session carbon walked
+            const sessionCarbon = state.steps * CO2_KG_REDUCTION_PER_STEP;
+            state.accumulatedCarbon += sessionCarbon;
+            // FIXED: Do not reset state.steps and state.stepsSinceLastCoin here.
+            // Users should only lose session steps when they explicitly click "Reset/초기화".
+            
+            saveCurrentState();
+            renderDashboard();
+        }
+
+        // Heavy math accelerometer vector detection algorithm
+        let lastAcceleration = { x: 0, y: 0, z: 0 };
+        let magnitudeThreshold = 12.0; // Standard walking dynamic shake force G threshold
+        let lastStepTime = 0;
+
+        function registerSensorStepCounter() {
+            sensorMotionHandler = (event) => {
+                let acc = event.accelerationIncludingGravity;
+                if (!acc) acc = event.acceleration; // fallback if gravity filter applied
+                if (!acc) return;
+
+                const x = acc.x || 0;
+                const y = acc.y || 0;
+                const z = acc.z || 0;
+
+                const currentMagnitude = Math.sqrt(x*x + y*y + z*z);
+                const deltaMag = Math.abs(currentMagnitude - Math.sqrt(lastAcceleration.x*lastAcceleration.x + lastAcceleration.y*lastAcceleration.y + lastAcceleration.z*lastAcceleration.z));
+
+                const now = Date.now();
+                if (deltaMag > magnitudeThreshold && (now - lastStepTime) > 350) {
+                    addSteps(1);
+                    lastStepTime = now;
+                }
+
+                lastAcceleration = { x, y, z };
+            };
+
+            window.addEventListener('devicemotion', sensorMotionHandler, true);
+        }
+
+        // Simulator walking clock cycles helper
+        function toggleSimulationMode() {
+            const autoSimBtn = document.getElementById('sim-fast-walk-btn');
+            const autoSimIndicator = document.getElementById('auto-sim-indicator');
+
+            if (!state.isSimulating) {
+                state.isSimulating = true;
+                autoSimBtn.classList.add('border-emerald-500', 'bg-emerald-950/60');
+                autoSimIndicator.innerText = "■ 자동 걸음 중지";
+                showToast("가상 발걸음 시뮬레이션 가동 시작!", 'success');
+
+                runSimulationCycle();
+            } else {
+                state.isSimulating = false;
+                autoSimBtn.classList.remove('border-emerald-500', 'bg-emerald-950/60');
+                autoSimIndicator.innerText = "▶ 자동 걸음 시작";
+                if (simInterval) clearInterval(simInterval);
+                showToast("가상 발걸음 생성을 정지했습니다.", 'warning');
+            }
+        }
+
+        function runSimulationCycle() {
+            if (simInterval) clearInterval(simInterval);
+            
+            const slider = document.getElementById('sim-speed-slider');
+            const speedMultiplier = parseInt(slider.value);
+
+            // Speed formula: updates steps every 400ms
+            const stepBatchSize = speedMultiplier * 12;
+
+            simInterval = setInterval(() => {
+                if (state.isSimulating && state.isMeasuring) {
+                    addSteps(stepBatchSize);
+                }
+            }, 400);
+        }
+
+        function resetSessionTracker() {
+            const confirmReset = confirm("주의: 현재 세션의 걸음 수가 완전히 초기화됩니다! (탄소 누적 기록은 그대로 유지됩니다)");
+            if (confirmReset) {
+                state.steps = 0;
+                state.stepsSinceLastCoin = 0;
+                showToast("걸음 측정 계측기가 영점으로 리셋되었습니다.", 'warning');
+                saveCurrentState();
+                renderDashboard();
+            }
+        }
+
+        // Core initialization bindings on window ready load
+        window.onload = function() {
+            // Restore DB
+            loadSavedState();
+
+            // Space canvas effects loader
+            setupSpaceEffects();
+
+            // Bind Interface components Click actions
+            document.getElementById('start-btn').onclick = toggleRealSensorMeasuring;
+            document.getElementById('stop-btn').onclick = toggleRealSensorMeasuring;
+            document.getElementById('reset-btn').onclick = resetSessionTracker;
+            
+            // Interactive SVG/badge click swap viewport to Garden tab
+            document.getElementById('earth-svg').onclick = () => switchView('garden');
+            document.getElementById('rate-badge').onclick = () => switchView('garden');
+
+            // Gardening Care Buttons
+            document.getElementById('care-water-btn').onclick = waterSelectedTree;
+            document.getElementById('care-fertilize-btn').onclick = fertilizeSelectedTree;
+            document.getElementById('care-uproot-btn').onclick = uprootSelectedTree;
+
+            // Planting soil clickers (5 tree types supported)
+            document.getElementById('plant-pine-btn').onclick = () => plantTree('pine');
+            document.getElementById('plant-oak-btn').onclick = () => plantTree('oak');
+            document.getElementById('plant-cherry-btn').onclick = () => plantTree('cherry');
+            document.getElementById('plant-maple-btn').onclick = () => plantTree('maple');
+            document.getElementById('plant-ginkgo-btn').onclick = () => plantTree('ginkgo');
+
+            // Testing Simulator binds
+            document.getElementById('sim-one-step-btn').onclick = () => {
+                if (state.isMeasuring) {
+                    addSteps(30);
+                    // 30 걸음 추가 누를 때마다 화면 상에 메시지(toast)가 나타나지 않도록 토스트 코드 제거완료!
+                } else {
+                    showToast("먼저 상단의 측정 시작하기 버튼을 눌러주세요!", 'warning');
+                }
+            };
+            
+            document.getElementById('sim-fast-walk-btn').onclick = () => {
+                if (state.isMeasuring) {
+                    toggleSimulationMode();
+                } else {
+                    showToast("먼저 상단의 측정 시작하기 버튼을 눌러주세요!", 'warning');
+                }
+            };
+
+            // Dynamic simulation speed controller adjustment handler
+            const simSpeedSlider = document.getElementById('sim-speed-slider');
+            const simSpeedVal = document.getElementById('sim-speed-val');
+            
+            simSpeedSlider.oninput = function() {
+                const val = parseInt(this.value);
+                const stepsPerSec = val * 30; // display info
+                simSpeedVal.innerText = `${(val * 0.8).toFixed(1)}배속 (+${stepsPerSec}걸음/초)`;
+                
+                // Recalculate simulation timing engine seamlessly if active
+                if (state.isSimulating) {
+                    runSimulationCycle();
+                }
+            };
+
+            // Run initial display update
+            renderDashboard();
+
+            // Passive environment interval loops for tree growth & space debris refreshing
+            setInterval(() => {
+                // If garden trees exist, they slowly transpire moisture over time (1% reduction every 15s)
+                if (state.plantedTrees && state.plantedTrees.length > 0) {
+                    state.plantedTrees.forEach(t => {
+                        t.water = Math.max(0, t.water - 0.5);
+                    });
+                    renderGardenField();
+                }
+            }, 15000);
+
+            // Ticker for the 2x step multiplier countdown
+            setInterval(() => {
+                updateBuffTimer();
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
